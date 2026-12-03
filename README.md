@@ -1,4 +1,15 @@
-# CapBench
+# KV-Eval-Bench（CapBench + 80K 分层 KV 性能评测）
+
+**能力与无损一致性回归（`capbench/`）+ 80K 长上下文端到端性能与分层 KV 缓存基准（`perf/`）**
+
+本仓库面向推理侧优化（量化、并行、前缀缓存、Host RAM / 3FS 分层 KV、PD 分离与调度），提供两套互补的标准评测基准：
+
+- **① 能力与无损性评测（`capbench/`，下文主体）**：固定划分、固定模板、固定判分，回答 *「这套推理配置在通用能力与无损一致性上是否回归」*。
+- **② 80K 长上下文端到端性能与分层 KV 评测（[`perf/`](perf/README.md)）**：基于 LongBench v2 全量 503 篇真实文档 + 真实模型录制多轮历史，提供 `e2e-80k-random`（0% 复用纯随机基线）与 `e2e-80k-reuse`（方案 B：6× 均匀冷热穿插高复用集，精准覆盖 `HBM + 16 GiB Host RAM + 256 GiB 3FS` 三层穿透）、0 等待因果压测与严格 Per-Token TPOT 口径，回答 *「分层 KV 缓存与长文推理的真实端到端吞吐、TTFT 与 TPOT 表现如何」*。
+
+---
+
+## 一、能力与无损性评测（CapBench）
 
 **四任务能力评测集 + 无损性对照，判分对齐各数据集官方实现**
 
@@ -227,7 +238,13 @@ capbench/
 ├─ tests/test_consistency.py 逐 token 比对与汇总
 ├─ tests/test_multiturn.py   多轮：规则判定 / 历史携带
 ├─ data/                     （不进版本库）构建产物
-└─ results/                  聚合结果 + leaderboard.csv
+├─ results/                  能力评测聚合结果 + leaderboard.csv
+└─ perf/                     80K 长上下文端到端性能与分层 KV 缓存基准（详见 perf/README.md）
+    ├─ README.md             80K 端到端标准评测手册（跨机型 / 跨引擎通用）
+    ├─ configs/              16 GiB RAM + 256 GiB 3FS 分层池模板与方案 B 评测参数清单
+    ├─ scripts/              run_e2e_bench.py / rebuild_planb_reuse.py / build_e2e_80k_datasets.py
+    ├─ datasets/             冻结测试集：e2e-80k-random（纯随机）与 e2e-80k-reuse（方案 B 6× 均匀复用）
+    └─ results/              性能压测结果归档目录（各次运行产物不进版本库）
 ```
 
 ---
@@ -281,7 +298,7 @@ seed 新建，`randrange` 退化成 `floor(u·n)`，只覆盖每格前 `per_cell
 | 结构化输出 / JSON | 无 JSON schema 专项，量化后格式崩塌测不到 |
 | Agent 多轮工具调用 | 工具选择、参数正确性、状态维护未覆盖 |
 | 中文母语评测 | 无 C-Eval / CMMLU 类专项 |
-| 性能 | 吞吐 / 延迟 / 显存不在本仓库范围 |
+| 性能（吞吐 / 延迟 / 分层 KV） | 已由 [`perf/`](perf/README.md) 模块独立覆盖（80K 随机 + 方案 B 6× 均匀复用 + HBM/RAM/3FS 三层穿透评测），与 `capbench/` 能力评测解耦 |
 
 ---
 
@@ -289,6 +306,7 @@ seed 新建，`randrange` 退化成 `floor(u·n)`，只覆盖每格前 `per_cell
 
 | 版本 | 变更 |
 |---|---|
+| 2.7.0 | 新增 [`perf/`](perf/README.md) 模块：引入 80K 长上下文端到端性能与分层 KV 缓存标准评测套件（`e2e-80k-random` 纯随机基线 + `e2e-80k-reuse` 方案 B 6× 均匀冷热穿插高复用集、`16 GiB RAM + 256 GiB 3FS` 分层配置模板、0 等待因果调度压测与严格 Per-Token TPOT 统计） |
 | 2.6.3 | 修 IFEval 端点：lm_eval 的 `local-completions` 原样 POST base_url，必须给 `/v1/completions`（原来拼 `/v1`，首次请求就 404）；新增跑前预检，把真实 HTTP 错误直接抛出来，不再被 `Session is closed` 掩盖；代理提示只在确有代理痕迹时出现 |
 | 2.6.2 | 多轮报表把缓存拆成「请求命中率」与「覆盖前缀」两列：前者多轮天然接近 100%，后者才说明缓存真正覆盖了多少 prefill |
 | 2.6.1 | LongBench v2 收到 150 题：改为轮转配额（原来对候选池均匀子采样，17 个格子题量从 13 掉到 1）；`build --limit` 只影响 mmlu，LongBench 用独立的 `--lb-limit` |

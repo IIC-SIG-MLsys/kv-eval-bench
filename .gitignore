@@ -3,6 +3,8 @@ data/
 baselines/
 results/*/
 !results/leaderboard.csv
+perf/results/*/
+!perf/results/README.md
 
 __pycache__/
 *.py[cod]
