@@ -1,0 +1,29 @@
+{
+  "Pools": [
+    {
+      "Name": "<POOL_NAME>",
+      "Resources": [
+        {
+          "ID": "ram",
+          "Capacity": 17179869184,
+          "Memory": {
+            "NUMANode": -1,
+            "Directory": "<LOCAL_RAM_SHM_DIR>"
+          }
+        }
+      ],
+      "Tiers": [
+        {
+          "Level": 1,
+          "MaxBytes": 17179869184,
+          "Resources": [
+            "ram"
+          ]
+        }
+      ]
+    }
+  ],
+  "ThreeFS": {
+    "Mountpoint": "<THREEFS_MOUNTPOINT>"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "profile": "plan-b-6x-uniform-16g-ram-256g-3fs",
+  "dataset_suite": "e2e-80k-reuse",
+  "dataset_version": "plan-b-6x-uniform-v2",
+  "interleaving": "uniform_cold_with_lru_distance_reuse",
+  "no_prewarm": true,
+  "tpot_basis": "per_token_usage_completion_tokens",
+  "levels": [
+    {
+      "name": "c8",
+      "concurrency": 8,
+      "requests": 192,
+      "unique_prefixes": 32,
+      "turns_per_prefix": 6,
+      "cold_ratio_pct": 16.67,
+      "est_overall_hit_pct": 82.39,
+      "est_reuse_turn_hit_pct": 97.73,
+      "empirical_distkv_kv_gib": 10.4,
+      "expected_tier": "HBM + 16 GiB RAM (0 3FS spill)",
+      "sha256": "2e1cd67c774718d00314f4ebfe3c47be1336aaf07b9cf9c79e0ec29540454901"
+    },
+    {
+      "name": "c16",
+      "concurrency": 16,
+      "requests": 384,
+      "unique_prefixes": 64,
+      "turns_per_prefix": 6,
+      "cold_ratio_pct": 16.67,
+      "est_overall_hit_pct": 82.55,
+      "est_reuse_turn_hit_pct": 98.03,
+      "empirical_distkv_kv_gib": 21.0,
+      "expected_tier": "Spills past 16 GiB RAM (80%=12.8 GiB) into 3FS",
+      "sha256": "8c5a43764c71f5d935b82c47589958c094c0d7bab9378ecc288b7b34233e8510"
+    },
+    {
+      "name": "c32",
+      "concurrency": 32,
+      "requests": 600,
+      "unique_prefixes": 100,
+      "turns_per_prefix": 6,
+      "cold_ratio_pct": 16.67,
+      "est_overall_hit_pct": 82.71,
+      "est_reuse_turn_hit_pct": 98.44,
+      "empirical_distkv_kv_gib": 32.5,
+      "expected_tier": "Heavy 3FS spill & concurrent read-back",
+      "sha256": "3e533fb515b7cefdc2234ba8e34c6e638de96e1ac3917a136c579425a203d27c"
+    },
+    {
+      "name": "c64",
+      "concurrency": 64,
+      "requests": 840,
+      "unique_prefixes": 140,
+      "turns_per_prefix": 6,
+      "cold_ratio_pct": 16.67,
+      "est_overall_hit_pct": 82.79,
+      "est_reuse_turn_hit_pct": 98.60,
+      "empirical_distkv_kv_gib": 46.0,
+      "expected_tier": "Heavy 3FS spill & high-concurrency P/D stress",
+      "sha256": "d0931598d1ac90934c7d753d5ee97211f9e90e9ce70216ed05744d573becc49c"
+    }
+  ],
+  "cache_tiers": {
+    "l1_hbm": "Hardware default (no artificial max-total-tokens cap)",
+    "l2_host_ram_bytes": 17179869184,
+    "l2_host_ram_gib": 16,
+    "l3_threefs_bytes": 274877906944,
+    "l3_threefs_gib": 256
+  },
+  "recommended_distkv_env": {
+    "DISTKV_POOL_BYTES": "17179869184",
+    "DISTKV_HOST_PREPARE_BYTES": "all",
+    "DISTKV_THREEFS_READ_BUFFER_BYTES": "8589934592",
+    "DISTKV_THREEFS_SPILL_CONCURRENCY": "4",
+    "DISTKV_THREEFS_SYNC_ON_WRITE": "1",
+    "DISTKV_V41_PREFILL_LOOKAHEAD": "unset (disabled)"
+  },
+  "recommended_pool_flags": {
+    "pending_ttl": "10m",
+    "copy_hold_budget_bytes": 536870912
+  }
+}
